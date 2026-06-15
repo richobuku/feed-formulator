@@ -1,0 +1,298 @@
+import { useEffect, useState } from "react";
+import { API_BASE_URL } from "../config.js";
+
+const NUTRIENT_LABELS = {
+  me_kcal: "ME (kcal/kg)",
+  cp: "Crude Protein %",
+  cf: "Crude Fibre %",
+  fat: "Fat %",
+  ca: "Calcium %",
+  p: "Avail. Phosphorus %",
+  lysine: "Lysine %",
+  methionine: "Methionine %",
+};
+
+export default function Formulate() {
+  const [ingredients, setIngredients] = useState([]);
+  const [requirements, setRequirements] = useState([]);
+  const [selected, setSelected] = useState({});
+  const [prices, setPrices] = useState({});
+  const [requirementId, setRequirementId] = useState("");
+  const [batchSizeKg, setBatchSizeKg] = useState(70);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      fetch(`${API_BASE_URL}/ingredients`).then((r) => r.json()),
+      fetch(`${API_BASE_URL}/requirements`).then((r) => r.json()),
+    ]).then(([ings, reqs]) => {
+      setIngredients(ings);
+      setRequirements(reqs);
+      setRequirementId(reqs[0]?.id ?? "");
+
+      const initialSelected = {};
+      const initialPrices = {};
+      for (const ing of ings) {
+        // Pre-select common staples; everything else can be added by the farmer
+        initialSelected[ing.id] = ["maize", "soybean_meal", "limestone", "dcp", "salt", "premix"].includes(
+          ing.id
+        );
+        initialPrices[ing.id] = ing.price;
+      }
+      setSelected(initialSelected);
+      setPrices(initialPrices);
+    });
+  }, []);
+
+  function toggleIngredient(id) {
+    setSelected((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  function updatePrice(id, value) {
+    setPrices((prev) => ({ ...prev, [id]: Number(value) }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError(null);
+    setResult(null);
+
+    const ingredientIds = Object.entries(selected)
+      .filter(([, isSelected]) => isSelected)
+      .map(([id]) => id);
+
+    if (ingredientIds.length === 0) {
+      setError("Select at least one ingredient.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/formulate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ingredientIds,
+          requirementId,
+          prices,
+          batchSizeKg: Number(batchSizeKg),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to formulate");
+      setResult(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const categories = [...new Set(ingredients.map((i) => i.category))];
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-xl font-bold text-green-800">Make a Least-Cost Formula</h1>
+
+      <form onSubmit={handleSubmit} className="space-y-5 bg-white rounded-xl border border-stone-200 p-5">
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-stone-700 mb-1">
+              Bird type / stage
+            </label>
+            <select
+              value={requirementId}
+              onChange={(e) => setRequirementId(e.target.value)}
+              className="w-full border border-stone-300 rounded-md px-2 py-2 bg-white"
+            >
+              {requirements.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            {requirements.find((r) => r.id === requirementId) && (
+              <p className="text-xs text-stone-500 mt-1">
+                {requirements.find((r) => r.id === requirementId).description}
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-stone-700 mb-1">
+              Batch size (kg)
+            </label>
+            <input
+              type="number"
+              min="1"
+              value={batchSizeKg}
+              onChange={(e) => setBatchSizeKg(e.target.value)}
+              className="w-full border border-stone-300 rounded-md px-2 py-2"
+            />
+            <p className="text-xs text-stone-500 mt-1">e.g. 70kg = one bag of finished feed</p>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-2">
+            Ingredients available to you (tick the ones you can buy locally, and update the
+            price to match your market)
+          </label>
+          <div className="space-y-4">
+            {categories.map((cat) => (
+              <div key={cat}>
+                <h3 className="text-xs font-semibold text-green-700 uppercase tracking-wide mb-1">
+                  {cat}
+                </h3>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {ingredients
+                    .filter((ing) => ing.category === cat)
+                    .map((ing) => (
+                      <label
+                        key={ing.id}
+                        className="flex items-center justify-between gap-2 border border-stone-200 rounded-md px-2 py-1.5 text-sm"
+                      >
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={!!selected[ing.id]}
+                            onChange={() => toggleIngredient(ing.id)}
+                          />
+                          {ing.name}
+                        </span>
+                        <span className="flex items-center gap-1 text-stone-500">
+                          <input
+                            type="number"
+                            min="0"
+                            value={prices[ing.id] ?? ing.price}
+                            onChange={(e) => updatePrice(ing.id, e.target.value)}
+                            className="w-20 border border-stone-300 rounded px-1 py-0.5 text-right"
+                          />
+                          <span className="text-xs">UGX/kg</span>
+                        </span>
+                      </label>
+                    ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="px-4 py-2 rounded-md bg-green-700 text-white font-medium hover:bg-green-800 disabled:opacity-50"
+        >
+          {submitting ? "Calculating..." : "Generate Least-Cost Formula"}
+        </button>
+        {error && <p className="text-red-600 text-sm">{error}</p>}
+      </form>
+
+      {result && !result.feasible && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-amber-800">
+          <p className="font-medium mb-1">No feasible formula found</p>
+          <p className="text-sm">{result.message}</p>
+        </div>
+      )}
+
+      {result && result.feasible && (
+        <div className="space-y-5">
+          <div className="bg-white rounded-xl border border-stone-200 p-5">
+            <h2 className="font-semibold text-green-800 mb-3">
+              Your Recipe for {result.batchSizeKg}kg — {result.requirement.label}
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="bg-green-50 text-green-900">
+                    <th className="px-3 py-2 text-left">Ingredient</th>
+                    <th className="px-3 py-2 text-right">% of mix</th>
+                    <th className="px-3 py-2 text-right">Quantity (kg)</th>
+                    <th className="px-3 py-2 text-right">Price (UGX/kg)</th>
+                    <th className="px-3 py-2 text-right">Cost (UGX)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.quantities.map((q) => (
+                    <tr key={q.id} className="border-t border-stone-100">
+                      <td className="px-3 py-2">{q.name}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{q.percent}%</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-medium">{q.kg} kg</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{q.price}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {Math.round(q.price * q.kg).toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-stone-300 font-semibold">
+                    <td className="px-3 py-2">Total</td>
+                    <td className="px-3 py-2 text-right">100%</td>
+                    <td className="px-3 py-2 text-right">{result.batchSizeKg} kg</td>
+                    <td className="px-3 py-2 text-right">
+                      {result.costPerKg.toLocaleString()} / kg
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      {Math.round(result.totalCost).toLocaleString()}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-stone-200 p-5">
+            <h2 className="font-semibold text-green-800 mb-3">
+              Nutrient Analysis vs. Target ({result.requirement.label})
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="bg-green-50 text-green-900">
+                    <th className="px-3 py-2 text-left">Nutrient</th>
+                    <th className="px-3 py-2 text-right">This formula</th>
+                    <th className="px-3 py-2 text-right">Target</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(NUTRIENT_LABELS).map(([key, label]) => {
+                    const target = result.requirement.nutrients[key];
+                    if (!target) return null;
+                    const targetText =
+                      target.min !== undefined && target.max !== undefined
+                        ? `${target.min} - ${target.max}`
+                        : target.min !== undefined
+                        ? `min ${target.min}`
+                        : `max ${target.max}`;
+                    return (
+                      <tr key={key} className="border-t border-stone-100">
+                        <td className="px-3 py-2">{label}</td>
+                        <td className="px-3 py-2 text-right tabular-nums font-medium">
+                          {result.analysis[key]}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums text-stone-500">
+                          {targetText}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-stone-200 p-5">
+            <h2 className="font-semibold text-green-800 mb-3">How to Mix This Feed</h2>
+            <ol className="list-decimal list-inside space-y-2 text-sm text-stone-700">
+              {result.mixingInstructions.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

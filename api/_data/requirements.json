@@ -1,0 +1,82 @@
+[
+  {
+    "id": "broiler_starter",
+    "species": "Broiler",
+    "label": "Broiler Starter (0-3 weeks)",
+    "description": "High-energy, high-protein diet for rapid early growth.",
+    "nutrients": {
+      "me_kcal": { "min": 2900 },
+      "cp": { "min": 22 },
+      "ca": { "min": 0.9, "max": 1.1 },
+      "p": { "min": 0.45 },
+      "lysine": { "min": 1.1 },
+      "methionine": { "min": 0.5 },
+      "cf": { "max": 5 },
+      "fat": { "max": 8 }
+    }
+  },
+  {
+    "id": "broiler_grower",
+    "species": "Broiler",
+    "label": "Broiler Grower (3-5 weeks)",
+    "description": "Balanced diet to support steady muscle and frame growth.",
+    "nutrients": {
+      "me_kcal": { "min": 3050 },
+      "cp": { "min": 20 },
+      "ca": { "min": 0.8, "max": 1.0 },
+      "p": { "min": 0.42 },
+      "lysine": { "min": 1.0 },
+      "methionine": { "min": 0.45 },
+      "cf": { "max": 6 },
+      "fat": { "max": 8 }
+    }
+  },
+  {
+    "id": "broiler_finisher",
+    "species": "Broiler",
+    "label": "Broiler Finisher (5-6+ weeks)",
+    "description": "Higher energy diet to maximise weight gain before sale.",
+    "nutrients": {
+      "me_kcal": { "min": 3150 },
+      "cp": { "min": 18 },
+      "ca": { "min": 0.75, "max": 0.95 },
+      "p": { "min": 0.38 },
+      "lysine": { "min": 0.9 },
+      "methionine": { "min": 0.4 },
+      "cf": { "max": 6.5 },
+      "fat": { "max": 8 }
+    }
+  },
+  {
+    "id": "layer_grower",
+    "species": "Layer",
+    "label": "Layer Grower / Pullet (6-18 weeks)",
+    "description": "Rearing diet to develop frame before point-of-lay.",
+    "nutrients": {
+      "me_kcal": { "min": 2800 },
+      "cp": { "min": 15 },
+      "ca": { "min": 0.85, "max": 1.1 },
+      "p": { "min": 0.4 },
+      "lysine": { "min": 0.7 },
+      "methionine": { "min": 0.32 },
+      "cf": { "max": 7 },
+      "fat": { "max": 8 }
+    }
+  },
+  {
+    "id": "layer_phase1",
+    "species": "Layer",
+    "label": "Layer - Laying Phase (18+ weeks)",
+    "description": "High-calcium diet to support shell quality and egg production.",
+    "nutrients": {
+      "me_kcal": { "min": 2750 },
+      "cp": { "min": 16.5 },
+      "ca": { "min": 3.5, "max": 4.2 },
+      "p": { "min": 0.35 },
+      "lysine": { "min": 0.75 },
+      "methionine": { "min": 0.38 },
+      "cf": { "max": 7 },
+      "fat": { "max": 8 }
+    }
+  }
+]
