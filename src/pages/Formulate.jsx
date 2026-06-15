@@ -47,7 +47,31 @@ export default function Formulate() {
   }, []);
 
   function toggleIngredient(id) {
-    setSelected((prev) => ({ ...prev, [id]: !prev[id] }));
+    setSelected((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      const ing = ingredients.find((i) => i.id === id);
+
+      // Selecting a concentrate: deselect other concentrates and ingredients it
+      // already covers (vitamins, minerals, amino acids) to avoid double-dosing.
+      if (ing?.isConcentrate && next[id]) {
+        for (const other of ingredients) {
+          if (other.id === id) continue;
+          if (other.isConcentrate) next[other.id] = false;
+          if (ing.restrictedIngredients?.includes(other.id)) next[other.id] = false;
+        }
+      }
+
+      return next;
+    });
+  }
+
+  const activeConcentrate = ingredients.find((i) => i.isConcentrate && selected[i.id]);
+
+  function isDisabled(ing) {
+    if (!activeConcentrate) return false;
+    if (ing.id === activeConcentrate.id) return false;
+    if (ing.isConcentrate) return true;
+    return activeConcentrate.restrictedIngredients?.includes(ing.id) ?? false;
   }
 
   function updatePrice(id, value) {
@@ -90,7 +114,11 @@ export default function Formulate() {
     }
   }
 
-  const categories = [...new Set(ingredients.map((i) => i.category))];
+  const requirement = requirements.find((r) => r.id === requirementId);
+  const visibleIngredients = ingredients.filter(
+    (ing) => !ing.isConcentrate || !requirement || ing.species === requirement.species
+  );
+  const categories = [...new Set(visibleIngredients.map((i) => i.category))];
 
   return (
     <div className="space-y-6">
@@ -146,37 +174,56 @@ export default function Formulate() {
                   {cat}
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-2">
-                  {ingredients
+                  {visibleIngredients
                     .filter((ing) => ing.category === cat)
-                    .map((ing) => (
-                      <label
-                        key={ing.id}
-                        className="flex items-center justify-between gap-2 border border-stone-200 rounded-md px-2 py-1.5 text-sm"
-                      >
-                        <span className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={!!selected[ing.id]}
-                            onChange={() => toggleIngredient(ing.id)}
-                          />
-                          {ing.name}
-                        </span>
-                        <span className="flex items-center gap-1 text-stone-500">
-                          <input
-                            type="number"
-                            min="0"
-                            value={prices[ing.id] ?? ing.price}
-                            onChange={(e) => updatePrice(ing.id, e.target.value)}
-                            className="w-20 border border-stone-300 rounded px-1 py-0.5 text-right"
-                          />
-                          <span className="text-xs">UGX/kg</span>
-                        </span>
-                      </label>
-                    ))}
+                    .map((ing) => {
+                      const disabled = isDisabled(ing);
+                      return (
+                        <label
+                          key={ing.id}
+                          className={`flex items-center justify-between gap-2 border rounded-md px-2 py-1.5 text-sm ${
+                            disabled
+                              ? "border-stone-100 text-stone-400 bg-stone-50"
+                              : "border-stone-200"
+                          }`}
+                          title={
+                            disabled
+                              ? "Already covered by the selected concentrate - not used in this formulation."
+                              : ing.notes
+                          }
+                        >
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={!disabled && !!selected[ing.id]}
+                              disabled={disabled}
+                              onChange={() => toggleIngredient(ing.id)}
+                            />
+                            {ing.name}
+                          </span>
+                          <span className="flex items-center gap-1 text-stone-500">
+                            <input
+                              type="number"
+                              min="0"
+                              value={prices[ing.id] ?? ing.price}
+                              disabled={disabled}
+                              onChange={(e) => updatePrice(ing.id, e.target.value)}
+                              className="w-20 border border-stone-300 rounded px-1 py-0.5 text-right disabled:bg-stone-100"
+                            />
+                            <span className="text-xs">UGX/kg</span>
+                          </span>
+                        </label>
+                      );
+                    })}
                 </div>
               </div>
             ))}
           </div>
+          {activeConcentrate && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mt-3">
+              <strong>{activeConcentrate.name} selected:</strong> {activeConcentrate.notes}
+            </p>
+          )}
         </div>
 
         <button
@@ -193,6 +240,17 @@ export default function Formulate() {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-amber-800">
           <p className="font-medium mb-1">No feasible formula found</p>
           <p className="text-sm">{result.message}</p>
+        </div>
+      )}
+
+      {result && result.warnings && result.warnings.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-amber-800 space-y-1">
+          <p className="font-medium">Safety notes</p>
+          {result.warnings.map((w, i) => (
+            <p key={i} className="text-sm">
+              {w}
+            </p>
+          ))}
         </div>
       )}
 

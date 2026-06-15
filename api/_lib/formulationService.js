@@ -27,9 +27,36 @@ export function formulate(ingredientIds, requirementId, priceOverrides = {}) {
     throw new Error(`Unknown requirement profile: ${requirementId}`);
   }
 
-  const ingredients = allIngredients.filter((ing) => ingredientIds.includes(ing.id));
+  let ingredients = allIngredients.filter((ing) => ingredientIds.includes(ing.id));
   if (ingredients.length === 0) {
     throw new Error("No valid ingredients selected");
+  }
+
+  const warnings = [];
+  const concentrates = ingredients.filter((ing) => ing.isConcentrate);
+
+  if (concentrates.length > 1) {
+    return {
+      feasible: false,
+      message:
+        "Only one commercial concentrate can be used at a time. Please select a single concentrate brand, or deselect concentrates entirely to formulate from raw ingredients only.",
+      requirement,
+    };
+  }
+
+  if (concentrates.length === 1) {
+    const concentrate = concentrates[0];
+    const restricted = new Set(concentrate.restrictedIngredients || []);
+    const excluded = ingredients.filter((ing) => restricted.has(ing.id));
+    ingredients = ingredients.filter((ing) => !restricted.has(ing.id));
+
+    if (excluded.length > 0) {
+      warnings.push(
+        `${concentrate.name} already supplies vitamins, trace minerals and amino acids at calibrated levels. ` +
+          `${excluded.map((e) => e.name).join(", ")} ${excluded.length === 1 ? "was" : "were"} removed from this formulation ` +
+          `to avoid over-supplementing and causing nutrient toxicity. Follow the dilution ratio printed on the concentrate bag.`
+      );
+    }
   }
 
   const model = {
@@ -85,6 +112,7 @@ export function formulate(ingredientIds, requirementId, priceOverrides = {}) {
       message:
         "No feasible formulation found with the selected ingredients and prices. Try adding more ingredients (especially protein, calcium or phosphorus sources) or relaxing the inclusion limits.",
       requirement,
+      warnings,
     };
   }
 
@@ -122,5 +150,6 @@ export function formulate(ingredientIds, requirementId, priceOverrides = {}) {
     analysis,
     costPerKg,
     costPer100kg: Math.round(costPer100kg * 100) / 100,
+    warnings,
   };
 }
