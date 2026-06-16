@@ -23,7 +23,28 @@ export default function FeedVerify() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [expected, setExpected] = useState({});
+  const [lastFormula, setLastFormula] = useState(null);
   const inputRef = useRef();
+
+  // Pre-populate expected values from the last formula run in the Formulate page
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("hnf_last_formula");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setLastFormula(parsed);
+        const { analysis } = parsed;
+        setExpected({
+          cp: analysis.cp ?? "",
+          fat: analysis.fat ?? "",
+          cf: analysis.cf ?? "",
+          moisture: "",
+          starch: "",
+          ash: "",
+        });
+      }
+    } catch {}
+  }, []);
 
   async function handleFile(file) {
     setError(null);
@@ -84,6 +105,27 @@ export default function FeedVerify() {
           Scan your finished mixed feed with NIR, then compare the actual nutrient values against your formula's expected values.
         </p>
       </div>
+
+      {/* Last formula banner */}
+      {lastFormula && (
+        <div className="bg-green-50 border border-green-200 rounded-xl p-3 text-sm text-green-800 flex items-start justify-between gap-3">
+          <span>
+            Expected values pre-filled from your last formula:{" "}
+            <strong>{lastFormula.requirement?.label}</strong>
+            {lastFormula.date && (
+              <span className="text-green-600 text-xs ml-1">
+                ({new Date(lastFormula.date).toLocaleDateString()})
+              </span>
+            )}
+          </span>
+          <button
+            className="text-xs text-green-700 underline shrink-0"
+            onClick={() => { setExpected({}); setLastFormula(null); }}
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       {/* Upload zone */}
       <div

@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "javascript-lp-solver": "^1.0.3",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
     "pdf-parse": "^1.1.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

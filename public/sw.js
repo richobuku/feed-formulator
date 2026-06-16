@@ -1,5 +1,5 @@
-const CACHE = "feedformulator-v1";
-const APP_SHELL = ["/", "/ingredients", "/formulate"];
+const CACHE = "hnf-v2";
+const APP_SHELL = ["/", "/ingredients", "/formulate", "/nirs", "/verify"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP_SHELL)));

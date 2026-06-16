@@ -26,8 +26,8 @@ function Navbar() {
   return (
     <header className="bg-white border-b border-green-200 sticky top-0 z-50">
       <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-        <NavLink to="/" className="text-lg font-bold text-green-800" onClick={() => setOpen(false)}>
-          🌿 Feed Formulator
+        <NavLink to="/" className="text-base font-extrabold text-green-800 leading-tight" onClick={() => setOpen(false)}>
+          Harvest Nutritious Feeds
         </NavLink>
 
         {/* Desktop nav */}
@@ -92,8 +92,8 @@ function App() {
           </Routes>
         </main>
         <footer className="text-center text-xs text-stone-400 py-6 px-4">
-          Feed Formulator — least-cost feed formulation for farmers. Nutrient values are
-          guideline figures; adjust prices and ingredients for your local market.
+          Harvest Nutritious Feeds — least-cost feed formulation for farmers.
+          Nutrient values are guideline figures; adjust prices for your local market.
         </footer>
       </div>
     </BrowserRouter>

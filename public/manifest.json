@@ -1,7 +1,7 @@
 {
-  "name": "Feed Formulator",
-  "short_name": "FeedForm",
-  "description": "Least-cost poultry feed formulation for farmers in Uganda",
+  "name": "Harvest Nutritious Feeds",
+  "short_name": "HNF",
+  "description": "Least-cost poultry feed formulation — Harvest Nutritious Feeds",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
