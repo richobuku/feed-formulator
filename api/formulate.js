@@ -7,7 +7,7 @@ export default function handler(req, res) {
     return;
   }
 
-  const { ingredientIds, requirementId, prices, batchSizeKg } = req.body || {};
+  const { ingredientIds, requirementId, prices, batchSizeKg, nirsOverrides } = req.body || {};
 
   if (!Array.isArray(ingredientIds) || ingredientIds.length === 0) {
     res.status(400).json({ error: "ingredientIds (non-empty array) is required" });
@@ -21,7 +21,7 @@ export default function handler(req, res) {
   const batch = Number(batchSizeKg) > 0 ? Number(batchSizeKg) : 70;
 
   try {
-    const result = formulate(ingredientIds, requirementId, prices || {});
+    const result = formulate(ingredientIds, requirementId, prices || {}, nirsOverrides || {});
 
     if (!result.feasible) {
       res.status(200).json(result);

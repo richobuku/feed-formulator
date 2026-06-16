@@ -18,7 +18,7 @@ export function getRequirements() {
  * @param {string} requirementId - id of the nutrient requirement profile
  * @param {object} priceOverrides - { [ingredientId]: pricePerKg } local prices
  */
-export function formulate(ingredientIds, requirementId, priceOverrides = {}) {
+export function formulate(ingredientIds, requirementId, priceOverrides = {}, nirsOverrides = {}) {
   const allIngredients = getIngredients();
   const requirements = getRequirements();
 
@@ -58,6 +58,19 @@ export function formulate(ingredientIds, requirementId, priceOverrides = {}) {
       );
     }
   }
+
+  // Apply NIR-measured nutrient overrides — replace book values with actual scanned values
+  if (Object.keys(nirsOverrides).length > 0) {
+    ingredients = ingredients.map((ing) => {
+      const overrides = nirsOverrides[ing.id];
+      if (!overrides) return ing;
+      return { ...ing, ...overrides };
+    });
+  }
+
+  const nirsIngredientIds = Object.keys(nirsOverrides).filter((id) =>
+    ingredients.some((i) => i.id === id)
+  );
 
   const model = {
     optimize: "cost",
@@ -151,5 +164,6 @@ export function formulate(ingredientIds, requirementId, priceOverrides = {}) {
     costPerKg,
     costPer100kg: Math.round(costPer100kg * 100) / 100,
     warnings,
+    nirsIngredientIds,
   };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "../config.js";
+import { useNirsBatches } from "../hooks/useNirsBatches.js";
 
 const NUTRIENT_LABELS = {
   me_kcal: "ME (kcal/kg)",
@@ -22,6 +23,7 @@ export default function Formulate() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const { getBatchForIngredient } = useNirsBatches();
 
   useEffect(() => {
     Promise.all([
@@ -92,6 +94,13 @@ export default function Formulate() {
       return;
     }
 
+    // Collect NIR-measured nutrient overrides for selected ingredients
+    const nirsOverrides = {};
+    for (const id of ingredientIds) {
+      const batch = getBatchForIngredient(id);
+      if (batch) nirsOverrides[id] = batch.nutrients;
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch(`${API_BASE_URL}/formulate`, {
@@ -102,6 +111,7 @@ export default function Formulate() {
           requirementId,
           prices,
           batchSizeKg: Number(batchSizeKg),
+          nirsOverrides: Object.keys(nirsOverrides).length ? nirsOverrides : undefined,
         }),
       });
       const data = await res.json();
@@ -178,17 +188,22 @@ export default function Formulate() {
                     .filter((ing) => ing.category === cat)
                     .map((ing) => {
                       const disabled = isDisabled(ing);
+                      const nirBatch = getBatchForIngredient(ing.id);
                       return (
                         <label
                           key={ing.id}
                           className={`flex items-center justify-between gap-2 border rounded-md px-2 py-1.5 text-sm ${
                             disabled
                               ? "border-stone-100 text-stone-400 bg-stone-50"
+                              : nirBatch
+                              ? "border-green-300 bg-green-50"
                               : "border-stone-200"
                           }`}
                           title={
                             disabled
                               ? "Already covered by the selected concentrate - not used in this formulation."
+                              : nirBatch
+                              ? `NIR values from ${nirBatch.meta.supplier ?? "scan"} (${nirBatch.meta.date ?? ""}) will be used`
                               : ing.notes
                           }
                         >
@@ -200,6 +215,11 @@ export default function Formulate() {
                               onChange={() => toggleIngredient(ing.id)}
                             />
                             {ing.name}
+                            {nirBatch && !disabled && (
+                              <span className="text-xs font-medium text-green-700 bg-green-100 px-1.5 py-0.5 rounded">
+                                NIR
+                              </span>
+                            )}
                           </span>
                           <span className="flex items-center gap-1 text-stone-500">
                             <input
