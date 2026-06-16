@@ -235,6 +235,10 @@ export default function Formulate() {
           if (other.isConcentrate) next[other.id] = false;
           if (ing.restrictedIngredients?.includes(other.id)) next[other.id] = false;
         }
+        // Auto-select suggested companion ingredients (e.g. maize_bran for layer concentrates)
+        for (const sugId of ing.suggestedIngredients ?? []) {
+          next[sugId] = true;
+        }
       }
       return next;
     });
@@ -294,9 +298,14 @@ export default function Formulate() {
   }
 
   const requirement = requirements.find((r) => r.id === requirementId);
-  const visibleIngredients = ingredients.filter(
-    (ing) => !ing.isConcentrate || !requirement || ing.species === requirement.species
-  );
+  const visibleIngredients = ingredients.filter((ing) => {
+    if (!ing.isConcentrate) return true;
+    if (!requirement) return true;
+    if (ing.species !== requirement.species) return false;
+    // If the concentrate declares allowed stages, only show it for those stages
+    if (ing.stages) return ing.stages.includes(requirementId);
+    return true;
+  });
   const categories = [...new Set(visibleIngredients.map((i) => i.category))];
 
   return (

@@ -21,7 +21,7 @@
     "label": "Broiler Grower (3-5 weeks)",
     "description": "Balanced diet to support steady muscle and frame growth.",
     "nutrients": {
-      "me_kcal": { "min": 3050 },
+      "me_kcal": { "min": 2850 },
       "cp": { "min": 20 },
       "ca": { "min": 0.8, "max": 1.2 },
       "p": { "min": 0.42 },
@@ -37,7 +37,7 @@
     "label": "Broiler Finisher (5-6+ weeks)",
     "description": "Higher energy diet to maximise weight gain before sale.",
     "nutrients": {
-      "me_kcal": { "min": 3150 },
+      "me_kcal": { "min": 2850 },
       "cp": { "min": 18 },
       "ca": { "min": 0.75, "max": 1.1 },
       "p": { "min": 0.38 },
