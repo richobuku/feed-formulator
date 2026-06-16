@@ -23,6 +23,7 @@ export default function Formulate() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [practicalMode, setPracticalMode] = useState(false);
   const { getBatchForIngredient } = useNirsBatches();
 
   useEffect(() => {
@@ -38,9 +39,15 @@ export default function Formulate() {
       const initialPrices = {};
       for (const ing of ings) {
         // Pre-select common staples; everything else can be added by the farmer
-        initialSelected[ing.id] = ["maize", "soybean_meal", "limestone", "dcp", "salt", "premix"].includes(
-          ing.id
-        );
+        // Default selection: the practical minimum set a rural farmer can usually source.
+        // Fishmeal (mukene) covers protein, lysine, methionine, Ca and P together —
+        // reducing the need for synthetic amino acid supplements.
+        // Default: practical minimum set for a rural Ugandan farmer.
+        // Fishmeal (mukene) covers protein + amino acids + Ca + P together.
+        // DCP fills the phosphorus gap that fishmeal alone can't fully cover.
+        initialSelected[ing.id] = [
+          "maize", "soybean_meal", "fish_meal", "limestone", "dcp", "salt", "premix",
+        ].includes(ing.id);
         initialPrices[ing.id] = ing.price;
       }
       setSelected(initialSelected);
@@ -111,6 +118,7 @@ export default function Formulate() {
           requirementId,
           prices,
           batchSizeKg: Number(batchSizeKg),
+          practicalMode,
           nirsOverrides: Object.keys(nirsOverrides).length ? nirsOverrides : undefined,
         }),
       });
@@ -246,6 +254,26 @@ export default function Formulate() {
           )}
         </div>
 
+        <div className="border border-stone-200 rounded-lg p-4 bg-stone-50">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={practicalMode}
+              onChange={(e) => setPracticalMode(e.target.checked)}
+              className="mt-0.5"
+            />
+            <div>
+              <span className="font-medium text-stone-800 text-sm">Practical Mode</span>
+              <p className="text-xs text-stone-500 mt-0.5">
+                Relaxes lysine and methionine targets — useful when synthetic amino acid supplements
+                (L-Lysine, DL-Methionine) are not available locally. The formula will still meet
+                protein and energy targets; any amino acid shortfall is shown clearly so you know
+                the trade-off.
+              </p>
+            </div>
+          </label>
+        </div>
+
         <button
           type="submit"
           disabled={submitting}
@@ -257,9 +285,15 @@ export default function Formulate() {
       </form>
 
       {result && !result.feasible && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-amber-800">
-          <p className="font-medium mb-1">No feasible formula found</p>
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-amber-800 space-y-2">
+          <p className="font-semibold">No feasible formula found with these ingredients</p>
           <p className="text-sm">{result.message}</p>
+          {!practicalMode && (
+            <p className="text-sm border-t border-amber-200 pt-2">
+              You can also enable <strong>Practical Mode</strong> in the form above — it relaxes
+              amino acid targets so you can formulate without synthetic supplements.
+            </p>
+          )}
         </div>
       )}
 
@@ -274,11 +308,42 @@ export default function Formulate() {
         </div>
       )}
 
+      {result && result.feasible && result.deficiencies && result.deficiencies.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-amber-800 space-y-2">
+          <p className="font-semibold">Practical Mode — amino acid trade-offs</p>
+          <p className="text-xs text-amber-700">
+            These nutrients are below the commercial target but were not enforced as hard
+            constraints. Birds will still grow and produce — expect slightly lower feed conversion
+            efficiency. Adding fishmeal (mukene) is the easiest way to close these gaps.
+          </p>
+          <div className="grid sm:grid-cols-2 gap-2 mt-1">
+            {result.deficiencies.map((d) => (
+              <div key={d.nutrient} className="bg-white border border-amber-200 rounded-md px-3 py-2 text-sm">
+                <span className="font-medium capitalize">{NUTRIENT_LABELS[d.nutrient] ?? d.nutrient}</span>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <span className="text-amber-700 font-mono">{d.value}%</span>
+                  <span className="text-xs text-stone-400">vs target</span>
+                  <span className="text-stone-600 font-mono">{d.target}%</span>
+                  <span className="ml-auto text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
+                    -{d.pct}%
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {result && result.feasible && (
         <div className="space-y-5">
           <div className="bg-white rounded-xl border border-stone-200 p-5">
             <h2 className="font-semibold text-green-800 mb-3">
               Your Recipe for {result.batchSizeKg}kg — {result.requirement.label}
+              {result.practicalMode && (
+                <span className="ml-2 text-xs font-normal text-amber-600 bg-amber-100 px-2 py-0.5 rounded">
+                  Practical Mode
+                </span>
+              )}
             </h2>
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
@@ -338,17 +403,33 @@ export default function Formulate() {
                   {Object.entries(NUTRIENT_LABELS).map(([key, label]) => {
                     const target = result.requirement.nutrients[key];
                     if (!target) return null;
+                    const val = result.analysis[key];
+                    const isDeficient =
+                      result.deficiencies?.some((d) => d.nutrient === key) ||
+                      (target.min !== undefined && val < target.min);
                     const targetText =
                       target.min !== undefined && target.max !== undefined
-                        ? `${target.min} - ${target.max}`
+                        ? `${target.min} – ${target.max}`
                         : target.min !== undefined
-                        ? `min ${target.min}`
-                        : `max ${target.max}`;
+                        ? `≥ ${target.min}`
+                        : `≤ ${target.max}`;
                     return (
-                      <tr key={key} className="border-t border-stone-100">
-                        <td className="px-3 py-2">{label}</td>
-                        <td className="px-3 py-2 text-right tabular-nums font-medium">
-                          {result.analysis[key]}
+                      <tr
+                        key={key}
+                        className={`border-t border-stone-100 ${isDeficient ? "bg-amber-50" : ""}`}
+                      >
+                        <td className="px-3 py-2">
+                          {label}
+                          {isDeficient && (
+                            <span className="ml-1.5 text-xs text-amber-600">▼ below target</span>
+                          )}
+                        </td>
+                        <td
+                          className={`px-3 py-2 text-right tabular-nums font-medium ${
+                            isDeficient ? "text-amber-700" : ""
+                          }`}
+                        >
+                          {val}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums text-stone-500">
                           {targetText}
