@@ -7,10 +7,10 @@
     "nutrients": {
       "me_kcal": { "min": 2900 },
       "cp": { "min": 22 },
-      "ca": { "min": 0.9, "max": 1.1 },
+      "ca": { "min": 0.9, "max": 1.3 },
       "p": { "min": 0.45 },
       "lysine": { "min": 1.1 },
-      "methionine": { "min": 0.5 },
+      "methionine": { "min": 0.48 },
       "cf": { "max": 5 },
       "fat": { "max": 8 }
     }
@@ -23,7 +23,7 @@
     "nutrients": {
       "me_kcal": { "min": 3050 },
       "cp": { "min": 20 },
-      "ca": { "min": 0.8, "max": 1.0 },
+      "ca": { "min": 0.8, "max": 1.2 },
       "p": { "min": 0.42 },
       "lysine": { "min": 1.0 },
       "methionine": { "min": 0.45 },
@@ -39,7 +39,7 @@
     "nutrients": {
       "me_kcal": { "min": 3150 },
       "cp": { "min": 18 },
-      "ca": { "min": 0.75, "max": 0.95 },
+      "ca": { "min": 0.75, "max": 1.1 },
       "p": { "min": 0.38 },
       "lysine": { "min": 0.9 },
       "methionine": { "min": 0.4 },

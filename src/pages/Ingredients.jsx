@@ -84,7 +84,8 @@ export default function Ingredients() {
         column header to sort. Adjust prices to match your local market on the formulation
         page.
       </p>
-      <div className="overflow-x-auto bg-white rounded-xl border border-stone-200">
+      <p className="text-xs text-stone-400 sm:hidden">← Swipe to see all columns</p>
+      <div className="overflow-x-auto -mx-4 sm:mx-0 bg-white rounded-none sm:rounded-xl border-y sm:border border-stone-200">
         <table className="min-w-full text-sm">
           <thead>
             <tr className="bg-green-50 text-green-900">
